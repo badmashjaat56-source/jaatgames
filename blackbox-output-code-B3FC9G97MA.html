@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subway Surfer Clone</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB, #98FB98);
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+        }
+        #score {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div id="score">Score: 0</div>
+    <div id="instructions">Use arrow keys to move left/right. Avoid trains!</div>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+
+        let player = { x: 400, y: 500, width: 50, height: 50, speed: 5 };
+        let obstacles = [];
+        let score = 0;
+        let gameRunning = true;
+
+        // Player drawing
+        function drawPlayer() {
+            ctx.fillStyle = 'red';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+        }
+
+        // Obstacle (train) class
+        class Obstacle {
+            constructor(x, y, width, height, speed) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.speed = speed;
+            }
+
+            draw() {
+                ctx.fillStyle = 'black';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height) {
+                    this.y = -this.height;
+                    this.x = Math.random() * (canvas.width - this.width);
+                    score++;
+                    scoreElement.textContent = `Score: ${score}`;
+                }
+            }
+        }
+
+        // Initialize obstacles
+        for (let i = 0; i < 3; i++) {
+            obstacles.push(new Obstacle(Math.random() * 750, -100 - i * 200, 50, 50, 3));
+        }
+
+        // Collision detection
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw ground
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, 550, canvas.width, 50);
+
+            // Draw tracks
+            ctx.fillStyle = '#696969';
+            for (let i = 0; i < canvas.width; i += 100) {
+                ctx.fillRect(i, 550, 50, 50);
+            }
+
+            // Update and draw obstacles
+            obstacles.forEach(obstacle => {
+                obstacle.update();
+                obstacle.draw();
+                if (checkCollision(player, obstacle)) {
+                    gameRunning = false;
+                    alert(`Game Over! Final Score: ${score}`);
+                    location.reload();
+                }
+            });
+
+            drawPlayer();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Controls
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' && player.x > 0) {
+                player.x -= player.speed;
+            } else if (e.key === 'ArrowRight' && player.x < canvas.width - player.width) {
+                player.x += player.speed;
+            }
+        });
+
+        // Start game
+        gameLoop();
+    </script>
+</body>
+</html>
